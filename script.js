@@ -62,6 +62,8 @@ var LIGHT_X = 0, LIGHT_Y = 40, LIGHT_Z = 2; // Light positio(x, y, z)
 function main() {
   // Retrieve <canvas> element
   var canvas = document.getElementById('webgl');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight; 
 
   // Get the rendering context for WebGL
   var gl = getWebGLContext(canvas);
@@ -111,16 +113,32 @@ function main() {
 
   var viewProjMatrix = new Matrix4();          // Prepare a view projection matrix for regular drawing
   viewProjMatrix.setPerspective(45, canvas.width/canvas.height, 1.0, 100.0);
-  viewProjMatrix.lookAt(0.0, 7.0, 9.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+  viewProjMatrix.lookAt(0.0, 1.0, 6.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+    
+  var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
+  //lightsaber.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
+  lightsaber.g_modelMatrix.translate(0, 0, 5);
+  lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
+  lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
+
+  canvas.onmousedown = function(ev) {   // Mouse is pressed
+    var x = ev.clientX, y = ev.clientY;
+    var rect = ev.target.getBoundingClientRect();
+    if (rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom) {
+      // translate and rotate the lightsaber, so that the tip of the lightsaber is at the mouse pointer
+      const mid = rect.width / 2;
+
+      lightsaber.g_modelMatrix.setTranslate(2 * ((x - mid) / rect.width), 0, 4);
+      console.log("Mouse pressed at: " + x / rect.width + ", " + y / rect.height);
+    }
+  }
 
   var currentAngle = 0.0; // Current rotation angle (degrees)
   var tick = function() {
     currentAngle = animate(currentAngle);
     
     clearFramebuffer(gl, canvas, fbo); // Clear the FBO before rendering to it
-    
-    var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
-    lightsaber.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
+
     lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
 
     var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
@@ -129,7 +147,7 @@ function main() {
     remote.draw(canvas, normalProgram, shadowProgram, fbo);
 
     var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight);
-    // Set rotate angle to model matrix and draw triangle
+    plane.g_modelMatrix.scale(6, 6, 6);
     plane.draw(canvas, normalProgram, shadowProgram, fbo);
 
     window.requestAnimationFrame(tick, canvas);

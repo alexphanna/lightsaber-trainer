@@ -12,12 +12,12 @@ class Plane extends Entity {
 
         // Vertex coordinates
         var vertices = new Float32Array([
-            3.0, -1.7, 2.5,  -3.0, -1.7, 2.5,  -3.0, -1.7, -2.5,   3.0, -1.7, -2.5    // v0-v1-v2-v3
+            1.0, 0, 1.0,  1.0, 0, -1.0,  -1.0, 0, -1.0,   -1.0, 0, 1.0    // v0-v1-v2-v3
         ]);
 
         // Colors
         var colors = new Float32Array([
-            1.0, 1.0, 1.0,    1.0, 1.0, 1.0,  1.0, 1.0, 1.0,   1.0, 1.0, 1.0
+            0.5, 0.5, 0.5,    0.5, 0.5, 0.5,  0.5, 0.5, 0.5,   0.5, 0.5, 0.5
         ]);
 
         // Indices of the vertices
