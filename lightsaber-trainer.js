@@ -118,16 +118,15 @@ function main() {
     currentAngle = animate(currentAngle);
     
     clearFramebuffer(gl, canvas, fbo); // Clear the FBO before rendering to it
+    
+    var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
+    lightsaber.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
+    lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
 
     var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
-    remote.g_modelMatrix.setTranslate(0, 1, 0);
-    remote.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
+    remote.g_modelMatrix.setTranslate(-1, currentAngle / 100, 0);
+    remote.g_modelMatrix.scale(0.5, 0.5, 0.5);
     remote.draw(canvas, normalProgram, shadowProgram, fbo);
-    
-    var tri = new Entity(viewProjMatrix, viewProjMatrixFromLight);
-    // Set rotate angle to model matrix and draw triangle
-    tri.g_modelMatrix.setRotate(currentAngle, 0, 1, 0);
-    //tri.draw(canvas, normalProgram, shadowProgram, fbo);
 
     var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight);
     // Set rotate angle to model matrix and draw triangle
