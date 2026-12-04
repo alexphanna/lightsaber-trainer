@@ -57,7 +57,9 @@ var FSHADER_SOURCE =
   '}\n';
 
 var OFFSCREEN_WIDTH = 2048, OFFSCREEN_HEIGHT = 2048;
-var LIGHT_X = 0, LIGHT_Y = 10, LIGHT_Z = 5; // Light positio(x, y, z)
+
+const LIGHT_X = 0, LIGHT_Y = 5, LIGHT_Z = 10; // Light position (x, y, z)
+const CAM_X = 0, CAM_Y = 1, CAM_Z = 6; // Camera position (x, y, z)
 
 function main() {
   // Retrieve <canvas> element
@@ -113,7 +115,7 @@ function main() {
 
   var viewProjMatrix = new Matrix4();          // Prepare a view projection matrix for regular drawing
   viewProjMatrix.setPerspective(45, canvas.width/canvas.height, 1.0, 100.0);
-  viewProjMatrix.lookAt(0.0, 1.0, 6.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+  viewProjMatrix.lookAt(CAM_X, CAM_Y, CAM_Z, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
     
   var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
   //lightsaber.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
@@ -121,21 +123,53 @@ function main() {
   lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
   lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
 
-  canvas.onmousemove = function(ev) {   // Mouse is pressed
-    var x = ev.clientX, y = ev.clientY;
-    var rect = ev.target.getBoundingClientRect();
-    if (rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom) {
-      // translate and rotate the lightsaber, so that the tip of the lightsaber is at the mouse pointer
-      const mid = rect.width / 2;
+  canvas.onmousemove = function (ev) {
+    const rect = ev.target.getBoundingClientRect();
+    const x = ev.clientX, y = ev.clientY;
+    if (!(rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom)) return;
 
-      // Translate the lightsaber so that the tip is at the mouse pointer
-      lightsaber.g_modelMatrix.setTranslate(2 * ((x - mid) / rect.width), 0, 5);
+    // 1. Mouse NDC
+    const ndcX = ((x - rect.left) / rect.width) * 2 - 1;
+    const ndcY = 1 - ((y - rect.top) / rect.height) * 2;
 
-      lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
+    // 2. Invert the combined view-projection (do NOT mutate viewProjMatrix)
+    const invVP = new Matrix4().setInverseOf(viewProjMatrix);
+    if (!invVP) { console.warn('viewProjMatrix is singular'); return; }
 
-      console.log("Mouse pressed at: " + x / rect.width + ", " + y / rect.height);
-    }
-  }
+    // 3. Unproject near and far points — NOTE the [array] argument
+    const pNear = invVP.multiplyVector4(new Vector4([ndcX, ndcY, -1, 1])).elements;
+    const pFar  = invVP.multiplyVector4(new Vector4([ndcX, ndcY,  1, 1])).elements;
+
+    // 4. Perspective divide (per-component, using .elements[i])
+    const nearX = pNear[0] / pNear[3];
+    const nearY = pNear[1] / pNear[3];
+    const nearZ = pNear[2] / pNear[3];
+    const farX  = pFar[0]  / pFar[3];
+    const farY  = pFar[1]  / pFar[3];
+    const farZ  = pFar[2]  / pFar[3];
+
+    // 5. Ray direction (normalized)
+    let dx = farX - nearX;
+    let dy = farY - nearY;
+    let dz = farZ - nearZ;
+    const len = Math.hypot(dx, dy, dz);
+    dx /= len; dy /= len; dz /= len;
+
+    // 6. Intersect with plane z = 5, using the camera position as origin
+    if (Math.abs(dz) < 1e-6) return;             // ray parallel to plane
+    const t    = (5 - CAM_Z) / dz;
+    const hitX = CAM_X + t * dx;
+    const hitY = CAM_Y + t * dy;
+
+    // 7. Place the saber
+    lightsaber.g_modelMatrix.setIdentity();
+    lightsaber.g_modelMatrix.translate(hitX, hitY, 5);
+    lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
+
+    // 8. rotate z axis of lightsaber, so that the hilt points towards the bottom center of the screen
+    const angle = Math.atan2(0 - hitX, 2 - hitY) * 180 / Math.PI; // Convert to degrees
+    lightsaber.g_modelMatrix.rotate(angle, 0, 0, 1);
+  };
 
   var currentAngle = 0.0; // Current rotation angle (degrees)
   var tick = function() {
