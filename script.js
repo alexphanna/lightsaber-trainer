@@ -57,7 +57,7 @@ var FSHADER_SOURCE =
   '}\n';
 
 var OFFSCREEN_WIDTH = 2048, OFFSCREEN_HEIGHT = 2048;
-var LIGHT_X = 0, LIGHT_Y = 40, LIGHT_Z = 2; // Light positio(x, y, z)
+var LIGHT_X = 0, LIGHT_Y = 10, LIGHT_Z = 5; // Light positio(x, y, z)
 
 function main() {
   // Retrieve <canvas> element
@@ -117,18 +117,22 @@ function main() {
     
   var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
   //lightsaber.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
-  lightsaber.g_modelMatrix.translate(0, 0, 5);
+  lightsaber.g_modelMatrix.setTranslate(0, 0, 5);
   lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
   lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
 
-  canvas.onmousedown = function(ev) {   // Mouse is pressed
+  canvas.onmousemove = function(ev) {   // Mouse is pressed
     var x = ev.clientX, y = ev.clientY;
     var rect = ev.target.getBoundingClientRect();
     if (rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom) {
       // translate and rotate the lightsaber, so that the tip of the lightsaber is at the mouse pointer
       const mid = rect.width / 2;
 
-      lightsaber.g_modelMatrix.setTranslate(2 * ((x - mid) / rect.width), 0, 4);
+      // Translate the lightsaber so that the tip is at the mouse pointer
+      lightsaber.g_modelMatrix.setTranslate(2 * ((x - mid) / rect.width), 0, 5);
+
+      lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
+
       console.log("Mouse pressed at: " + x / rect.width + ", " + y / rect.height);
     }
   }

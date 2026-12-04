@@ -1,6 +1,9 @@
 class Cylinder extends Entity {
-    constructor(viewProjMatrix, viewProjMatrixFromLight) {
+    constructor(viewProjMatrix, viewProjMatrixFromLight, r, g, b) {
         super(viewProjMatrix, viewProjMatrixFromLight);
+        this.r = r;
+        this.g = g;
+        this.b = b;
     }
     initVertexBuffers(gl) {
         var CYLINDER_DIV = 13;
@@ -11,6 +14,7 @@ class Cylinder extends Entity {
 
         var vertices = [];
         var indices = [];
+        var colors = [];
 
         // Generate coordinates
         for (j = 0; j <= CYLINDER_DIV; j++) {
@@ -25,6 +29,9 @@ class Cylinder extends Entity {
                 vertices.push(sj);  // X
                 vertices.push(ci);       // Y
                 vertices.push(cj);  // Z
+                colors.push(this.r);     // R
+                colors.push(this.g);     // G
+                colors.push(this.b);     // B
             }
         }
 
@@ -48,7 +55,7 @@ class Cylinder extends Entity {
 
         // Write vertex information to buffer object
         o.vertexBuffer = initArrayBufferForLaterUse(gl, new Float32Array(vertices), 3, gl.FLOAT);
-        o.colorBuffer = initArrayBufferForLaterUse(gl, new Float32Array(vertices), 3, gl.FLOAT);
+        o.colorBuffer = initArrayBufferForLaterUse(gl, new Float32Array(colors), 3, gl.FLOAT);
         o.indexBuffer = initElementArrayBufferForLaterUse(gl, new Uint8Array(indices), gl.UNSIGNED_BYTE);
         if (!o.vertexBuffer || !o.colorBuffer || !o.indexBuffer) return null;
 
