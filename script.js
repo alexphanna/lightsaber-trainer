@@ -58,8 +58,8 @@ var FSHADER_SOURCE =
 
 var OFFSCREEN_WIDTH = 2048, OFFSCREEN_HEIGHT = 2048;
 
-const LIGHT_X = 0, LIGHT_Y = 5, LIGHT_Z = 10; // Light position (x, y, z)
-const CAM_X = 0, CAM_Y = 1, CAM_Z = 6; // Camera position (x, y, z)
+const CAM_X = 0, CAM_Y = 1, CAM_Z = 100; // Camera position (x, y, z)
+const LIGHT_X = 0, LIGHT_Y = 5, LIGHT_Z = CAM_Z + 10; // Light position (x, y, z)
 
 function main() {
   // Retrieve <canvas> element
@@ -157,13 +157,13 @@ function main() {
 
     // 6. Intersect with plane z = 5, using the camera position as origin
     if (Math.abs(dz) < 1e-6) return;             // ray parallel to plane
-    const t    = (5 - CAM_Z) / dz;
+    const t    = ((CAM_Z - 1) - CAM_Z) / dz;
     const hitX = CAM_X + t * dx;
     const hitY = CAM_Y + t * dy;
 
     // 7. Place the saber
     lightsaber.g_modelMatrix.setIdentity();
-    lightsaber.g_modelMatrix.translate(hitX, hitY, 5);
+    lightsaber.g_modelMatrix.translate(hitX, hitY, CAM_Z - 1);
     lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
 
     // 8. rotate z axis of lightsaber, so that the hilt points towards the bottom center of the screen
@@ -185,7 +185,7 @@ function main() {
     remote.draw(canvas, normalProgram, shadowProgram, fbo);
 
     var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight);
-    plane.g_modelMatrix.scale(6, 6, 6);
+    plane.g_modelMatrix.scale(1000, 0, 1000);
     plane.draw(canvas, normalProgram, shadowProgram, fbo);
 
     window.requestAnimationFrame(tick, canvas);
