@@ -1,9 +1,10 @@
 class Sphere extends Entity {
-    constructor(viewProjMatrix, viewProjMatrixFromLight, r, g, b) {
+    constructor(viewProjMatrix, viewProjMatrixFromLight, r, g, b, a) {
         super(viewProjMatrix, viewProjMatrixFromLight);
         this.r = r;
         this.g = g;
         this.b = b;
+        this.a = a;
     }
     initVertexBuffers(gl) {
         var SPHERE_DIV = 13;
@@ -32,6 +33,7 @@ class Sphere extends Entity {
                 colors.push(this.r);     // R
                 colors.push(this.g);     // G
                 colors.push(this.b);     // B
+                colors.push(this.a);     // A
             }
         }
 
@@ -55,7 +57,7 @@ class Sphere extends Entity {
 
         // Write vertex information to buffer object
         o.vertexBuffer = initArrayBufferForLaterUse(gl, new Float32Array(vertices), 3, gl.FLOAT);
-        o.colorBuffer = initArrayBufferForLaterUse(gl, new Float32Array(colors), 3, gl.FLOAT);
+        o.colorBuffer = initArrayBufferForLaterUse(gl, new Float32Array(colors), 4, gl.FLOAT);
         o.indexBuffer = initElementArrayBufferForLaterUse(gl, new Uint8Array(indices), gl.UNSIGNED_BYTE);
         if (!o.vertexBuffer || !o.colorBuffer || !o.indexBuffer) return null; 
 
