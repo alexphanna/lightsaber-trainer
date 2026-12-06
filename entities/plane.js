@@ -1,6 +1,9 @@
 class Plane extends Entity {
-    constructor(viewProjMatrix, viewProjMatrixFromLight) {
+    constructor(viewProjMatrix, viewProjMatrixFromLight, r, g, b) {
         super(viewProjMatrix, viewProjMatrixFromLight);
+        this.r = r;
+        this.g = g;
+        this.b = b;
     }
     initVertexBuffers(gl) {
         // Create a plane
@@ -17,7 +20,7 @@ class Plane extends Entity {
 
         // Colors
         var colors = new Float32Array([
-            0.5, 0.5, 0.5,    0.5, 0.5, 0.5,  0.5, 0.5, 0.5,   0.5, 0.5, 0.5
+            this.r, this.g, this.b,  this.r, this.g, this.b,  this.r, this.g, this.b,  this.r, this.g, this.b,
         ]);
 
         // Indices of the vertices

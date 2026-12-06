@@ -106,7 +106,7 @@ function main() {
   gl.bindTexture(gl.TEXTURE_2D, fbo.texture);
 
   // Set the clear color and enable the depth test
-  gl.clearColor(0, 0, 0, 1);
+  gl.clearColor(.25, .75, 1, 1);
   gl.enable(gl.DEPTH_TEST);
 
   var viewProjMatrixFromLight = new Matrix4(); // Prepare a view projection matrix for generating a shadow map
@@ -124,54 +124,18 @@ function main() {
   lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
 
   canvas.onmousemove = function (ev) {
-    const rect = ev.target.getBoundingClientRect();
-    const x = ev.clientX, y = ev.clientY;
-    if (!(rect.left <= x && x < rect.right && rect.top <= y && y < rect.bottom)) return;
-
-    // 1. Mouse NDC
-    const ndcX = ((x - rect.left) / rect.width) * 2 - 1;
-    const ndcY = 1 - ((y - rect.top) / rect.height) * 2;
-
-    // 2. Invert the combined view-projection (do NOT mutate viewProjMatrix)
-    const invVP = new Matrix4().setInverseOf(viewProjMatrix);
-    if (!invVP) { console.warn('viewProjMatrix is singular'); return; }
-
-    // 3. Unproject near and far points — NOTE the [array] argument
-    const pNear = invVP.multiplyVector4(new Vector4([ndcX, ndcY, -1, 1])).elements;
-    const pFar  = invVP.multiplyVector4(new Vector4([ndcX, ndcY,  1, 1])).elements;
-
-    // 4. Perspective divide (per-component, using .elements[i])
-    const nearX = pNear[0] / pNear[3];
-    const nearY = pNear[1] / pNear[3];
-    const nearZ = pNear[2] / pNear[3];
-    const farX  = pFar[0]  / pFar[3];
-    const farY  = pFar[1]  / pFar[3];
-    const farZ  = pFar[2]  / pFar[3];
-
-    // 5. Ray direction (normalized)
-    let dx = farX - nearX;
-    let dy = farY - nearY;
-    let dz = farZ - nearZ;
-    const len = Math.hypot(dx, dy, dz);
-    dx /= len; dy /= len; dz /= len;
-
-    // 6. Intersect with plane z = 5, using the camera position as origin
-    if (Math.abs(dz) < 1e-6) return;             // ray parallel to plane
-    const t    = ((CAM_Z - 1) - CAM_Z) / dz;
-    const hitX = CAM_X + t * dx;
-    const hitY = CAM_Y + t * dy;
-
-    // 7. Place the saber
-    lightsaber.g_modelMatrix.setIdentity();
-    lightsaber.g_modelMatrix.translate(hitX, hitY, CAM_Z - 1);
-    lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
-
-    // 8. rotate z axis of lightsaber, so that the hilt points towards the bottom center of the screen
-    const angle = Math.atan2(0 - hitX, 2 - hitY) * 180 / Math.PI; // Convert to degrees
-    lightsaber.g_modelMatrix.rotate(angle, 0, 0, 1);
+    lightsaber.translateToMousePosition(ev);
   };
+  canvas.onmousedown = function (ev) {
+    if (ev.button === 0) { // Left mouse button
+      // swing forward
+      lightsaber.g_modelMatrix.translate(0, 0, -2);
+      lightsaber.g_modelMatrix.rotate(-45, 1, 0, 0);
+    }
+  }
 
   var currentAngle = 0.0; // Current rotation angle (degrees)
+  var remoteZ = 0.0;
   var tick = function() {
     currentAngle = animate(currentAngle);
     
@@ -179,12 +143,14 @@ function main() {
 
     lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
 
+    remoteZ += .5;
+
     var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
-    remote.g_modelMatrix.setTranslate(-1, currentAngle / 100, 0);
-    remote.g_modelMatrix.scale(0.5, 0.5, 0.5);
+    remote.g_modelMatrix.setTranslate(.5, 1, remoteZ);
+    remote.g_modelMatrix.scale(0.25, 0.25, 0.25);
     remote.draw(canvas, normalProgram, shadowProgram, fbo);
 
-    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight);
+    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, 1, .75, .5);
     plane.g_modelMatrix.scale(1000, 0, 1000);
     plane.draw(canvas, normalProgram, shadowProgram, fbo);
 
