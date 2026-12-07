@@ -3,18 +3,23 @@ class Lightsaber extends Entity {
         super(viewProjMatrix, viewProjMatrixFromLight);
         this.hasHands = hasHands;
     }
-    draw(canvas, normalProgram, shadowProgram, fbo) {
-        var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, 0, 1, .25, 1);
+    draw(canvas, gl, normalProgram, shadowProgram, fbo) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); 
+
+        var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, 0, 1, .25, .5);
         cylinder.g_modelMatrix.set(this.g_modelMatrix);
         cylinder.g_modelMatrix.translate(0, -5, 0);
         cylinder.g_modelMatrix.scale(0.1, 5, 0.1);
         cylinder.draw(canvas, normalProgram, shadowProgram, fbo);
 
-        var tip = new Hemiphere(this.viewProjMatrix, this.viewProjMatrixFromLight, 0, 1, .25, 1);
+        var tip = new Hemiphere(this.viewProjMatrix, this.viewProjMatrixFromLight, 0, 1, .25, .5);
         tip.g_modelMatrix.set(this.g_modelMatrix);
         tip.g_modelMatrix.translate(0, 0, 0);
         tip.g_modelMatrix.scale(0.1, 0.1, 0.1);
         tip.draw(canvas, normalProgram, shadowProgram, fbo);
+
+        gl.disable(gl.BLEND); // Disable blending for the hilt and hands
 
         // hilt
         var hilt = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, .75, .75, .75, 1);

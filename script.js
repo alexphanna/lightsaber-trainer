@@ -107,7 +107,7 @@ function main() {
 
   // Set the clear color and enable the depth test
   // #446087
-  gl.clearColor(parseInt("44", 16) / 255, parseInt("60", 16) / 255, parseInt("87", 16) / 255, 1);
+  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST);
 
   var viewProjMatrixFromLight = new Matrix4(); // Prepare a view projection matrix for generating a shadow map
@@ -122,7 +122,9 @@ function main() {
   //lightsaber.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
   lightsaber.g_modelMatrix.setTranslate(0, 0, 5);
   lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
-  lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
+  lightsaber.draw(canvas, gl, normalProgram, shadowProgram, fbo);
+
+  var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
 
   canvas.onmousemove = function (ev) {
     lightsaber.translateToMousePosition(ev);
@@ -130,26 +132,38 @@ function main() {
   canvas.onmousedown = function (ev) {
     if (ev.button === 0) { // Left mouse button
       // swing forward
-      lightsaber.g_modelMatrix.translate(0, 0, -2);
-      lightsaber.g_modelMatrix.rotate(-45, 1, 0, 0);
+      // lightsaber.g_modelMatrix.translate(0, 0, -2);
+      // lightsaber.g_modelMatrix.rotate(-45, 1, 0, 0);
+
+      
+      remote.fire();
     }
   }
 
   var currentAngle = 0.0; // Current rotation angle (degrees)
   var remoteZ = 0.0;
   var tick = function() {
-    currentAngle = animate(currentAngle);
+    animateLasers(remote.lasers);
     
     clearFramebuffer(gl, canvas, fbo); // Clear the FBO before rendering to it
 
-    lightsaber.draw(canvas, normalProgram, shadowProgram, fbo);
+    lightsaber.draw(canvas, gl, normalProgram, shadowProgram, fbo);
+
+    gl.disable(gl.BLEND); // Disable blending for the remote and lasers
 
     remoteZ += .5;
 
-    var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
-    remote.g_modelMatrix.setTranslate(.5, 1, remoteZ);
+    remote.g_modelMatrix.setTranslate(currentAngle / 360, 1, 98);
     remote.g_modelMatrix.scale(0.25, 0.25, 0.25);
     remote.draw(canvas, normalProgram, shadowProgram, fbo);
+
+    for (l of remote.lasers) {
+      var laser = new Cylinder(viewProjMatrix, viewProjMatrixFromLight, 1, 0, 0, 1);
+      laser.g_modelMatrix.setTranslate(l[0], l[1], l[2]);
+      laser.g_modelMatrix.scale(.01, .01, 1);
+      laser.g_modelMatrix.rotate(90, 1, 0, 0);
+      laser.draw(canvas, normalProgram, shadowProgram, fbo);
+    }
 
     // #b19d82
     var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, parseInt("b1", 16) / 255, parseInt("9d", 16) / 255, parseInt("82", 16) / 255);
@@ -164,11 +178,12 @@ function main() {
 var ANGLE_STEP = 40;   // The increments of rotation angle (degrees)
 
 var last = Date.now(); // Last time that this function was called
-function animate(angle) {
+function animateLasers(lasers) {
   var now = Date.now();   // Calculate the elapsed time
   var elapsed = now - last;
   last = now;
-  // Update the current rotation angle (adjusted by the elapsed time)
-  var newAngle = angle + (ANGLE_STEP * elapsed) / 1000.0;
-  return newAngle % 360;
+  
+  for (laser of lasers) {
+    laser[2] += elapsed * 0.001; // Move the laser forward in the z direction
+  }
 }

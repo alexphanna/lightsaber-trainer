@@ -2,7 +2,7 @@
 // can be diagonal, but must be a straight line
 class Arm extends Cylinder {
     constructor(viewProjMatrix, viewProjMatrixFromLight) {
-        super(viewProjMatrix, viewProjMatrixFromLight, 1, 1, 0);
+        super(viewProjMatrix, viewProjMatrixFromLight, 1, 1, 1, 1);
     }
     // Rotate and translate the cylinder to stretch from the origin to the hand's position
     stretchToHand(hand, originX) {
@@ -55,7 +55,5 @@ class Arm extends Cylinder {
 
         // Scale to the length of the vector
         this.g_modelMatrix.scale(0.040, length, 0.040); // scale radius
-
-        console.log(`Arm stretched to hand at (${handX.toFixed(2)}, ${handY.toFixed(2)}, ${handZ.toFixed(2)}) with length ${length.toFixed(2)}`);
     }
 }
