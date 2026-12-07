@@ -106,7 +106,8 @@ function main() {
   gl.bindTexture(gl.TEXTURE_2D, fbo.texture);
 
   // Set the clear color and enable the depth test
-  gl.clearColor(.25, .75, 1, 1);
+  // #446087
+  gl.clearColor(parseInt("44", 16) / 255, parseInt("60", 16) / 255, parseInt("87", 16) / 255, 1);
   gl.enable(gl.DEPTH_TEST);
 
   var viewProjMatrixFromLight = new Matrix4(); // Prepare a view projection matrix for generating a shadow map
@@ -114,7 +115,7 @@ function main() {
   viewProjMatrixFromLight.lookAt(LIGHT_X, LIGHT_Y, LIGHT_Z, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
 
   var viewProjMatrix = new Matrix4();          // Prepare a view projection matrix for regular drawing
-  viewProjMatrix.setPerspective(45, canvas.width/canvas.height, 1.0, 100.0);
+  viewProjMatrix.setPerspective(45, canvas.width/canvas.height, 0.1, 100.0);
   viewProjMatrix.lookAt(CAM_X, CAM_Y, CAM_Z, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
     
   var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
@@ -150,7 +151,8 @@ function main() {
     remote.g_modelMatrix.scale(0.25, 0.25, 0.25);
     remote.draw(canvas, normalProgram, shadowProgram, fbo);
 
-    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, 1, .75, .5);
+    // #b19d82
+    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, parseInt("b1", 16) / 255, parseInt("9d", 16) / 255, parseInt("82", 16) / 255);
     plane.g_modelMatrix.scale(1000, 0, 1000);
     plane.draw(canvas, normalProgram, shadowProgram, fbo);
 

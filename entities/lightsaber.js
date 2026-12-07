@@ -1,6 +1,7 @@
 class Lightsaber extends Entity {
-    constructor(viewProjMatrix, viewProjMatrixFromLight) {
+    constructor(viewProjMatrix, viewProjMatrixFromLight, hasHands = true) {
         super(viewProjMatrix, viewProjMatrixFromLight);
+        this.hasHands = hasHands;
     }
     draw(canvas, normalProgram, shadowProgram, fbo) {
         var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, 0, 1, .25, 1);
@@ -21,6 +22,32 @@ class Lightsaber extends Entity {
         hilt.g_modelMatrix.translate(0, -4, 0);
         hilt.g_modelMatrix.scale(0.12, 2, 0.12);
         hilt.draw(canvas, normalProgram, shadowProgram, fbo);
+
+        if (this.hasHands) {
+            // bottom hand
+            var hand = new Hand(this.viewProjMatrix, this.viewProjMatrixFromLight);
+            hand.g_modelMatrix.set(this.g_modelMatrix);
+            hand.g_modelMatrix.translate(-0.25, -2.75, 0);
+            hand.g_modelMatrix.scale(0.25, 0.25, 0.25);
+            hand.draw(canvas, normalProgram, shadowProgram, fbo);
+
+            // left arm
+            var arm = new Arm(this.viewProjMatrix, this.viewProjMatrixFromLight);
+            arm.stretchToHand(hand, -.5);
+            arm.draw(canvas, normalProgram, shadowProgram, fbo);
+
+            // top hand
+            var hand = new Hand(this.viewProjMatrix, this.viewProjMatrixFromLight);
+            hand.g_modelMatrix.set(this.g_modelMatrix);
+            hand.g_modelMatrix.translate(0.25, -2.25, 0);
+            hand.g_modelMatrix.scale(0.25, 0.25, 0.25);
+            hand.draw(canvas, normalProgram, shadowProgram, fbo);
+
+            // right arm
+            var arm = new Arm(this.viewProjMatrix, this.viewProjMatrixFromLight);
+            arm.stretchToHand(hand, .5);
+            arm.draw(canvas, normalProgram, shadowProgram, fbo);
+        }
     }
     translateToMousePosition(ev) {
         const rect = ev.target.getBoundingClientRect();
