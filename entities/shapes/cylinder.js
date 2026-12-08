@@ -23,7 +23,7 @@ class Cylinder extends Entity {
             sj = Math.sin(aj);
             cj = Math.cos(aj);
             for (i = 0; i <= 1; i++) {
-                ai = i * 1;
+                ai = i * Math.PI / 2;   // was: i * 1
                 si = Math.sin(ai);
                 ci = Math.cos(ai);
 

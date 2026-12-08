@@ -2,37 +2,37 @@ class Lightsaber extends Entity {
     constructor(viewProjMatrix, viewProjMatrixFromLight, hasHands = true) {
         super(viewProjMatrix, viewProjMatrixFromLight);
         this.hasHands = hasHands;
+        this.color = [0, 1, 0, .25]; // Green color for the lightsaber
+        this.beamWidth = 0.1; // Width of the lightsaber beam
+        this.glowWidth = 0.2; // Width of the glow effect
+        this.bladeLength = 3;
+        this.hiltLength  = 1;
     }
-    draw(canvas, gl, normalProgram, shadowProgram, fbo) {
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); 
-
-        var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, 0, 1, .25, .5);
-        cylinder.g_modelMatrix.set(this.g_modelMatrix);
-        cylinder.g_modelMatrix.translate(0, -5, 0);
-        cylinder.g_modelMatrix.scale(0.1, 5, 0.1);
-        cylinder.draw(canvas, normalProgram, shadowProgram, fbo);
-
-        var tip = new Hemiphere(this.viewProjMatrix, this.viewProjMatrixFromLight, 0, 1, .25, .5);
+    drawOpaque(canvas, normalProgram, shadowProgram, fbo) {
+        var tip = new Hemiphere(this.viewProjMatrix, this.viewProjMatrixFromLight, 1, 1, 1, 1);
         tip.g_modelMatrix.set(this.g_modelMatrix);
-        tip.g_modelMatrix.translate(0, 0, 0);
-        tip.g_modelMatrix.scale(0.1, 0.1, 0.1);
+        tip.g_modelMatrix.scale(this.beamWidth, this.beamWidth, this.beamWidth);
         tip.draw(canvas, normalProgram, shadowProgram, fbo);
 
-        gl.disable(gl.BLEND); // Disable blending for the hilt and hands
+        // draw white center of blade
+        var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, 1, 1, 1, 1);
+        cylinder.g_modelMatrix.set(this.g_modelMatrix);
+        cylinder.g_modelMatrix.translate(0, -this.bladeLength, 0);
+        cylinder.g_modelMatrix.scale(this.beamWidth, this.bladeLength, this.beamWidth);
+        cylinder.draw(canvas, normalProgram, shadowProgram, fbo);
 
-        // hilt
+        // hilt, hands, arms  (no blending, depth writes ON — default)
         var hilt = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, .75, .75, .75, 1);
         hilt.g_modelMatrix.set(this.g_modelMatrix);
-        hilt.g_modelMatrix.translate(0, -4, 0);
-        hilt.g_modelMatrix.scale(0.12, 2, 0.12);
+        hilt.g_modelMatrix.translate(0, -this.hiltLength - this.bladeLength, 0);
+        hilt.g_modelMatrix.scale(this.beamWidth, this.hiltLength, this.beamWidth);
         hilt.draw(canvas, normalProgram, shadowProgram, fbo);
 
         if (this.hasHands) {
             // bottom hand
             var hand = new Hand(this.viewProjMatrix, this.viewProjMatrixFromLight);
             hand.g_modelMatrix.set(this.g_modelMatrix);
-            hand.g_modelMatrix.translate(-0.25, -2.75, 0);
+            hand.g_modelMatrix.translate(-0.25, -this.hiltLength - this.bladeLength + .25, 0);
             hand.g_modelMatrix.scale(0.25, 0.25, 0.25);
             hand.draw(canvas, normalProgram, shadowProgram, fbo);
 
@@ -44,7 +44,7 @@ class Lightsaber extends Entity {
             // top hand
             var hand = new Hand(this.viewProjMatrix, this.viewProjMatrixFromLight);
             hand.g_modelMatrix.set(this.g_modelMatrix);
-            hand.g_modelMatrix.translate(0.25, -2.25, 0);
+            hand.g_modelMatrix.translate(0.25, -this.hiltLength - this.bladeLength + 0.75, 0);
             hand.g_modelMatrix.scale(0.25, 0.25, 0.25);
             hand.draw(canvas, normalProgram, shadowProgram, fbo);
 
@@ -54,6 +54,27 @@ class Lightsaber extends Entity {
             arm.draw(canvas, normalProgram, shadowProgram, fbo);
         }
     }
+
+    drawGlow(canvas, gl, normalProgram, shadowProgram, fbo) {
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+
+        var tip = new Hemiphere(this.viewProjMatrix, this.viewProjMatrixFromLight, this.color[0], this.color[1], this.color[2], this.color[3]);
+        tip.g_modelMatrix.set(this.g_modelMatrix);
+        tip.g_modelMatrix.scale(this.glowWidth, this.glowWidth, this.glowWidth);
+        tip.draw(canvas, normalProgram, shadowProgram, fbo);
+
+        var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, this.color[0], this.color[1], this.color[2], this.color[3]);
+        cylinder.g_modelMatrix.set(this.g_modelMatrix);
+        cylinder.g_modelMatrix.translate(0, -this.bladeLength, 0);
+        cylinder.g_modelMatrix.scale(this.glowWidth, this.bladeLength, this.glowWidth);
+        cylinder.draw(canvas, normalProgram, shadowProgram, fbo);
+
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
+    }
+
     translateToMousePosition(ev) {
         const rect = ev.target.getBoundingClientRect();
         const x = ev.clientX, y = ev.clientY;

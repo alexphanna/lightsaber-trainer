@@ -106,8 +106,7 @@ function main() {
   gl.bindTexture(gl.TEXTURE_2D, fbo.texture);
 
   // Set the clear color and enable the depth test
-  // #446087
-  gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.clearColor(0, .9, 1, 1.0);
   gl.enable(gl.DEPTH_TEST);
 
   var viewProjMatrixFromLight = new Matrix4(); // Prepare a view projection matrix for generating a shadow map
@@ -119,10 +118,6 @@ function main() {
   viewProjMatrix.lookAt(CAM_X, CAM_Y, CAM_Z, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
     
   var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
-  //lightsaber.g_modelMatrix.setRotate(currentAngle, 1, 1, 0);
-  lightsaber.g_modelMatrix.setTranslate(0, 0, 5);
-  lightsaber.g_modelMatrix.scale(0.25, 0.25, 0.25);
-  lightsaber.draw(canvas, gl, normalProgram, shadowProgram, fbo);
 
   var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
 
@@ -140,42 +135,41 @@ function main() {
     }
   }
 
-  var currentAngle = 0.0; // Current rotation angle (degrees)
-  var remoteZ = 0.0;
   var tick = function() {
     animateLasers(remote.lasers);
     
     clearFramebuffer(gl, canvas, fbo); // Clear the FBO before rendering to it
 
-    lightsaber.draw(canvas, gl, normalProgram, shadowProgram, fbo);
+    // 1) opaque
+    lightsaber.drawOpaque(canvas, normalProgram, shadowProgram, fbo);
 
-    gl.disable(gl.BLEND); // Disable blending for the remote and lasers
-
-    remoteZ += .5;
-
-    remote.g_modelMatrix.setTranslate(currentAngle / 360, 1, 98);
+    remote.g_modelMatrix.setTranslate(remoteX, remoteY, remoteZ);
     remote.g_modelMatrix.scale(0.25, 0.25, 0.25);
     remote.draw(canvas, normalProgram, shadowProgram, fbo);
 
     for (l of remote.lasers) {
       var laser = new Cylinder(viewProjMatrix, viewProjMatrixFromLight, 1, 0, 0, 1);
       laser.g_modelMatrix.setTranslate(l[0], l[1], l[2]);
-      laser.g_modelMatrix.scale(.01, .01, 1);
+      laser.g_modelMatrix.scale(.01, .01, .5);
       laser.g_modelMatrix.rotate(90, 1, 0, 0);
       laser.draw(canvas, normalProgram, shadowProgram, fbo);
     }
 
-    // #b19d82
-    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, parseInt("b1", 16) / 255, parseInt("9d", 16) / 255, parseInt("82", 16) / 255);
+    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, 1, .75, .5, 1);
     plane.g_modelMatrix.scale(1000, 0, 1000);
     plane.draw(canvas, normalProgram, shadowProgram, fbo);
+
+    // 2) transparent, back-to-front
+    lightsaber.drawGlow(canvas, gl, normalProgram, shadowProgram, fbo);
 
     window.requestAnimationFrame(tick, canvas);
   };
   tick(); 
 }
 
-var ANGLE_STEP = 40;   // The increments of rotation angle (degrees)
+var remoteX = 0.0, remoteY = 1.0, remoteZ = 95.0; // Initial position of the remote
+var destinationX = 0.0, destinationY = 1.0, destinationZ = 95.0; // Destination position of the remote
+const remoteStep = 0.005; // Step size for moving the remote
 
 var last = Date.now(); // Last time that this function was called
 function animateLasers(lasers) {
@@ -183,7 +177,23 @@ function animateLasers(lasers) {
   var elapsed = now - last;
   last = now;
   
+  // if at destination, pick a new random destination
+  if (Math.abs(remoteX - destinationX) < 0.01 && Math.abs(remoteY - destinationY) < 0.01 && Math.abs(remoteZ - destinationZ) < 0.01) {
+    destinationX = Math.random() * 2 - 1;
+    destinationY = Math.random() + 0.5;
+    destinationZ = Math.random() * 10 + 85;
+  }
+
+  // Move the remote towards the destination
+  remoteX += (destinationX - remoteX) * remoteStep * elapsed;
+  remoteY += (destinationY - remoteY) * remoteStep * elapsed;
+  remoteZ += (destinationZ - remoteZ) * remoteStep * elapsed;
+  
   for (laser of lasers) {
-    laser[2] += elapsed * 0.001; // Move the laser forward in the z direction
+    laser[2] += elapsed * 0.01; // Move the laser forward in the z direction
+
+    if (laser[2] > 100) { // If the laser is out of bounds, remove it from the list
+      lasers.splice(lasers.indexOf(laser), 1);
+    }
   }
 }

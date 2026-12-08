@@ -1,6 +1,6 @@
 class Remote extends Sphere {
     constructor(viewProjMatrix, viewProjMatrixFromLight) {
-        super(viewProjMatrix, viewProjMatrixFromLight, 0, .75, .75, 1);
+        super(viewProjMatrix, viewProjMatrixFromLight, .9, .9, .9, 1);
         this.lasers = []; // list of x,y,z coordinates of lasers
     }
     fire() {
