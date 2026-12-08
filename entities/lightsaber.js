@@ -2,24 +2,27 @@ class Lightsaber extends Entity {
     constructor(viewProjMatrix, viewProjMatrixFromLight, hasHands = true) {
         super(viewProjMatrix, viewProjMatrixFromLight);
         this.hasHands = hasHands;
-        this.color = [0, 1, 0, .25]; // Green color for the lightsaber
+        this.color = [0.0, 1.0, 0.0, .25]; // Green color for the lightsaber
         this.beamWidth = 0.1; // Width of the lightsaber beam
         this.glowWidth = 0.2; // Width of the glow effect
         this.bladeLength = 3;
         this.hiltLength  = 1;
+        this.bladeOn = false; // Whether the blade is on or off
     }
     drawOpaque(canvas, normalProgram, shadowProgram, fbo) {
-        var tip = new Hemiphere(this.viewProjMatrix, this.viewProjMatrixFromLight, 1, 1, 1, 1);
-        tip.g_modelMatrix.set(this.g_modelMatrix);
-        tip.g_modelMatrix.scale(this.beamWidth, this.beamWidth, this.beamWidth);
-        tip.draw(canvas, normalProgram, shadowProgram, fbo);
+        if (this.bladeOn) {
+            var tip = new Hemiphere(this.viewProjMatrix, this.viewProjMatrixFromLight, 1, 1, 1, 1);
+            tip.g_modelMatrix.set(this.g_modelMatrix);
+            tip.g_modelMatrix.scale(this.beamWidth, this.beamWidth, this.beamWidth);
+            tip.draw(canvas, normalProgram, shadowProgram, fbo);
 
-        // draw white center of blade
-        var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, 1, 1, 1, 1);
-        cylinder.g_modelMatrix.set(this.g_modelMatrix);
-        cylinder.g_modelMatrix.translate(0, -this.bladeLength, 0);
-        cylinder.g_modelMatrix.scale(this.beamWidth, this.bladeLength, this.beamWidth);
-        cylinder.draw(canvas, normalProgram, shadowProgram, fbo);
+            // draw white center of blade
+            var cylinder = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, 1, 1, 1, 1);
+            cylinder.g_modelMatrix.set(this.g_modelMatrix);
+            cylinder.g_modelMatrix.translate(0, -this.bladeLength, 0);
+            cylinder.g_modelMatrix.scale(this.beamWidth, this.bladeLength, this.beamWidth);
+            cylinder.draw(canvas, normalProgram, shadowProgram, fbo);
+        }
 
         // hilt, hands, arms  (no blending, depth writes ON — default)
         var hilt = new Cylinder(this.viewProjMatrix, this.viewProjMatrixFromLight, .75, .75, .75, 1);

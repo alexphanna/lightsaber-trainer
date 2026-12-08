@@ -116,7 +116,7 @@ function main() {
   var viewProjMatrix = new Matrix4();          // Prepare a view projection matrix for regular drawing
   viewProjMatrix.setPerspective(45, canvas.width/canvas.height, 0.1, 100.0);
   viewProjMatrix.lookAt(CAM_X, CAM_Y, CAM_Z, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0);
-    
+  
   var lightsaber = new Lightsaber(viewProjMatrix, viewProjMatrixFromLight);
 
   var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
@@ -148,6 +148,30 @@ function main() {
     }
     else if (ev.key === ' ') { // move camera forward
       remote.fire();
+    }
+
+    // lightsaber color change
+    else if (ev.key === '1') { // red
+      lightsaber.color = [1.0, 0.0, 0.0, .25];
+    }
+    else if (ev.key === '2') { // green
+      lightsaber.color = [0.0, 1.0, 0.0, .25];
+    }
+    else if (ev.key === '3') { // blue
+      lightsaber.color = [0.0, 0.5, 1.0, .25];
+    }
+    else if (ev.key === '4') { // purple
+      lightsaber.color = [0.5, 0.0, 1, .25];
+    }
+    else if (ev.key === '5') { // yellow
+      lightsaber.color = [1.0, 1.0, 0.0, .25];
+    }
+    else if (ev.key === '0') { // cyan
+      lightsaber.bladeOn = !lightsaber.bladeOn; // toggle blade on/off
+      if (lightsaber.bladeOn) {
+        var audio = new Audio('./resources/ignite.wav');
+        audio.play();
+      }
     }
   }
 
@@ -189,7 +213,9 @@ function main() {
     wall.draw(canvas, normalProgram, shadowProgram, fbo);
 
     // 2) transparent, back-to-front
-    lightsaber.drawGlow(canvas, gl, normalProgram, shadowProgram, fbo);
+    if (lightsaber.bladeOn) {
+      lightsaber.drawGlow(canvas, gl, normalProgram, shadowProgram, fbo);
+    }
 
     window.requestAnimationFrame(tick, canvas);
   };

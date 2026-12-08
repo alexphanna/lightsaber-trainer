@@ -9,5 +9,8 @@ class Remote extends Sphere {
         var laserY = this.g_modelMatrix.elements[13];
         var laserZ = this.g_modelMatrix.elements[14];
         this.lasers.push([laserX, laserY, laserZ + 0.5]);
+
+        var audio = new Audio('./resources/blaster.wav');
+        audio.play(1)
     }
 }
