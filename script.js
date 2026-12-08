@@ -121,22 +121,45 @@ function main() {
 
   var remote = new Remote(viewProjMatrix, viewProjMatrixFromLight);
 
+  var lastSwingTime = 0;
   canvas.onmousemove = function (ev) {
     lightsaber.translateToMousePosition(ev);
+    lastSwingTime = 0;
   };
   canvas.onmousedown = function (ev) {
-    if (ev.button === 0) { // Left mouse button
+    if (ev.button === 0 && lastSwingTime < Date.now() - 250) { // Left mouse button
       // swing forward
-      // lightsaber.g_modelMatrix.translate(0, 0, -2);
-      // lightsaber.g_modelMatrix.rotate(-45, 1, 0, 0);
-
-      
+      lightsaber.g_modelMatrix.translate(0, 0, -2);
+      lightsaber.g_modelMatrix.rotate(-45, 1, 0, 0);
+      lastSwingTime = Date.now();
+    }
+  }
+  var lookAtX = 0;
+  document.onkeydown = function (ev) {
+    if (ev.key === 'a' && lookAtX > -15.0) { // move where camera is looking a little left
+      viewProjMatrix.setPerspective(45, canvas.width/canvas.height, 0.1, 100.0);
+      viewProjMatrix.lookAt(CAM_X, CAM_Y, CAM_Z, lookAtX - 15.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+      lookAtX -= 15.0;
+    }
+    else if (ev.key === 'd' && lookAtX < 15.0) { // move where camera is looking a little right
+      viewProjMatrix.setPerspective(45, canvas.width/canvas.height, 0.1, 100.0);
+      viewProjMatrix.lookAt(CAM_X, CAM_Y, CAM_Z, lookAtX + 15.0, 0.0, 0.0, 0.0, 1.0, 0.0);
+      lookAtX += 15.0;
+    }
+    else if (ev.key === ' ') { // move camera forward
       remote.fire();
     }
   }
 
   var tick = function() {
     animateLasers(remote.lasers);
+
+    // swing back
+    if (lastSwingTime > 0 && lastSwingTime < Date.now() - 250) {
+      lightsaber.g_modelMatrix.rotate(45, 1, 0, 0);
+      lightsaber.g_modelMatrix.translate(0, 0, 2);
+      lastSwingTime = 0;
+    }
     
     clearFramebuffer(gl, canvas, fbo); // Clear the FBO before rendering to it
 
@@ -155,9 +178,15 @@ function main() {
       laser.draw(canvas, normalProgram, shadowProgram, fbo);
     }
 
-    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, 1, .75, .5, 1);
+    var plane = new Plane(viewProjMatrix, viewProjMatrixFromLight, .1, .1, .1, 1);
     plane.g_modelMatrix.scale(1000, 0, 1000);
     plane.draw(canvas, normalProgram, shadowProgram, fbo);
+
+    var wall = new Plane(viewProjMatrix, viewProjMatrixFromLight, .15, .15, .15, 1);
+    wall.g_modelMatrix.rotate(-90, 1, 0, 0);
+    wall.g_modelMatrix.translate(0, -90, 5);
+    wall.g_modelMatrix.scale(100, 0, 100);
+    wall.draw(canvas, normalProgram, shadowProgram, fbo);
 
     // 2) transparent, back-to-front
     lightsaber.drawGlow(canvas, gl, normalProgram, shadowProgram, fbo);
@@ -181,7 +210,7 @@ function animateLasers(lasers) {
   if (Math.abs(remoteX - destinationX) < 0.01 && Math.abs(remoteY - destinationY) < 0.01 && Math.abs(remoteZ - destinationZ) < 0.01) {
     destinationX = Math.random() * 2 - 1;
     destinationY = Math.random() + 0.5;
-    destinationZ = Math.random() * 10 + 85;
+    destinationZ = Math.random() * 5 + 91;
   }
 
   // Move the remote towards the destination

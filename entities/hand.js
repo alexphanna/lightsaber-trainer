@@ -1,5 +1,5 @@
 class Hand extends Sphere {
     constructor(viewProjMatrix, viewProjMatrixFromLight) {
-        super(viewProjMatrix, viewProjMatrixFromLight, 1, 1, 1, 1);
+        super(viewProjMatrix, viewProjMatrixFromLight, 1, .75, .5, 1);
     }
 }
